@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resort Reservation System — Architecture Blueprint</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0A1929;
+            --bg-card: #0F2440;
+            --bg-card-hover: #132B4C;
+            --grid-line: rgba(94, 234, 212, 0.07);
+            --cyan: #5EEAD4;
+            --cyan-dim: rgba(94, 234, 212, 0.35);
+            --amber: #F2A65A;
+            --text: #E8F1F8;
+            --text-muted: #7C93AC;
+            --border: #1E3A5C;
+            --border-bright: #2C5680;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            background-image:
+                linear-gradient(var(--grid-line) 1px, transparent 1px),
+                linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 32px 32px;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            padding-bottom: 80px;
+        }
+
+        a {
+            color: var(--cyan);
+        }
+
+        /* ---------- Title block ---------- */
+        .titleblock {
+            max-width: 1100px;
+            margin: 40px auto 0;
+            padding: 0 24px;
+        }
+
+        .frame {
+            border: 1px solid var(--border-bright);
+            border-radius: 4px;
+            padding: 32px clamp(20px, 4vw, 48px);
+            position: relative;
+        }
+
+        .frame::before,
+        .frame::after,
+        .corner-tl,
+        .corner-br {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            border-color: var(--cyan);
+        }
+
+        .frame::before {
+            top: -1px;
+            left: -1px;
+            border-top: 2px solid var(--cyan);
+            border-left: 2px solid var(--cyan);
+        }
+
+        .frame::after {
+            bottom: -1px;
+            right: -1px;
+            border-bottom: 2px solid var(--cyan);
+            border-right: 2px solid var(--cyan);
+        }
+
+        .eyebrow {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12px;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--cyan);
+            margin: 0 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .eyebrow::before {
+            content: '';
+            width: 22px;
+            height: 1px;
+            background: var(--cyan);
+            display: inline-block;
+        }
+
+        h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: clamp(28px, 5vw, 46px);
+            line-height: 1.08;
+            margin: 0 0 14px;
+            letter-spacing: -0.01em;
+        }
+
+        h1 span {
+            color: var(--amber);
+        }
+
+        .lede {
+            color: var(--text-muted);
+            font-size: 16px;
+            max-width: 62ch;
+            margin: 0 0 24px;
+        }
+
+        .meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 28px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 12.5px;
+            color: var(--text-muted);
+            border-top: 1px dashed var(--border);
+            padding-top: 18px;
+        }
+
+        .meta-row strong {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        /* ---------- Mind map ---------- */
+        .mindmap {
+            max-width: 1200px;
+            margin: 64px auto 0;
+            padding: 0 24px;
+        }
+
+        .hub-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .hub {
+            background: linear-gradient(160deg, #123258, #0C2544);
+            border: 1px solid var(--cyan-dim);
+            border-radius: 8px;
+            padding: 22px 40px;
+            text-align: center;
+            box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.05), 0 20px 40px -20px rgba(0, 0, 0, 0.6);
+        }
+
+        .hub .tag {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--amber);
+        }
+
+        .hub h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            margin: 6px 0 0;
+            font-size: clamp(18px, 2.6vw, 24px);
+        }
+
+        .stem {
+            width: 1px;
+            height: 36px;
+            background: linear-gradient(var(--cyan-dim), var(--border-bright));
+        }
+
+        .branches {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 28px 24px;
+            border-top: 1px solid var(--border-bright);
+            padding-top: 36px;
+            position: relative;
+        }
+
+        .branch {
+            position: relative;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            width: 320px;
+            flex: 1 1 320px;
+            max-width: 360px;
+            padding: 0;
+            transition: border-color .15s ease, background .15s ease;
+        }
+
+        .branch::before {
+            content: '';
+            position: absolute;
+            top: -37px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1px;
+            height: 36px;
+            background: var(--border-bright);
+        }
+
+        .branch[open],
+        .branch:hover {
+            border-color: var(--cyan-dim);
+        }
+
+        .branch[open] {
+            background: var(--bg-card-hover);
+        }
+
+        .branch summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .branch summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .branch-icon {
+            flex: 0 0 auto;
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(94, 234, 212, 0.08);
+            border: 1px solid var(--border-bright);
+        }
+
+        .branch-icon svg {
+            width: 18px;
+            height: 18px;
+            stroke: var(--cyan);
+            fill: none;
+            stroke-width: 1.6;
+        }
+
+        .branch-head {
+            flex: 1;
+        }
+
+        .branch-num {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 10.5px;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .branch-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 600;
+            font-size: 16.5px;
+        }
+
+        .chevron {
+            flex: 0 0 auto;
+            width: 9px;
+            height: 9px;
+            border-right: 1.6px solid var(--text-muted);
+            border-bottom: 1.6px solid var(--text-muted);
+            transform: rotate(-45deg);
+            transition: transform .18s ease;
+            margin-right: 4px;
+        }
+
+        .branch[open] .chevron {
+            transform: rotate(45deg);
+        }
+
+        .branch-body {
+            padding: 0 20px 20px 20px;
+            border-top: 1px dashed var(--border);
+            margin-top: 0;
+        }
+
+        .branch-body p.note {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin: 14px 0 12px;
+        }
+
+        .item-list {
+            list-style: none;
+            margin: 14px 0 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .item-list li {
+            font-size: 13.5px;
+            padding-left: 16px;
+            position: relative;
+            color: var(--text);
+        }
+
+        .item-list li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 7px;
+            width: 6px;
+            height: 1.6px;
+            background: var(--amber);
+        }
+
+        .item-list b {
+            font-family: 'IBM Plex Mono', monospace;
+            font-weight: 500;
+            font-size: 12.5px;
+            color: var(--cyan);
+            display: inline-block;
+            margin-right: 4px;
+        }
+
+        .feature-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .feature-tags span {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11.5px;
+            padding: 6px 10px;
+            border: 1px solid var(--border-bright);
+            border-radius: 20px;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        /* ---------- Footer strip ---------- */
+        footer {
+            max-width: 1200px;
+            margin: 60px auto 0;
+            padding: 20px 24px 0;
+            border-top: 1px dashed var(--border);
+        }
+
+        .footer-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 12px;
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 640px) {
+            .branch {
+                width: 100%;
+            }
+
+            .branch::before {
+                top: -37px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="titleblock">
+        <div class="frame">
+            <p class="eyebrow">System architecture — sheet 01 / 01, revision 2</p>
+            <h1>How we're going to build the <span>resort reservation system</span></h1>
+            <p class="lede">Starting point: HTML, CSS, PHP, JavaScript, and MySQL — the stack already in hand. The map
+                below shows what that stack covers as-is, then branches into concrete upgrade paths for the parts that
+                need to get stronger: real-time availability, security, and handling many guests at once.</p>
+            <div class="meta-row">
+                <span><strong>Current stack:</strong> HTML · CSS · PHP · JS · MySQL</span>
+                <span><strong>Users:</strong> Admin · Staff · Customer</span>
+                <span><strong>Core risk:</strong> double-booking under concurrency</span>
+                <span><strong>Payments:</strong> GCash · Maya · card · bank transfer</span>
+            </div>
+        </div>
+    </div>
+
+    <main class="mindmap">
+        <div class="hub-wrap">
+            <div class="hub">
+                <span class="tag">Center of the map</span>
+                <h2>Resort Reservation &amp; Management System</h2>
+            </div>
+            <div class="stem"></div>
+        </div>
+
+        <div class="branches">
+
+            <!-- STACK -->
+            <details class="branch" open>
+                <summary>
+                    <span class="branch-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 2 2 7l10 5 10-5-10-5Z" />
+                            <path d="M2 17l10 5 10-5" />
+                            <path d="M2 12l10 5 10-5" />
+                        </svg>
+                    </span>
+                    <span class="branch-head">
+                        <span class="branch-num">Branch 01</span>
+                        <span class="branch-title">Current stack</span>
+                    </span>
+                    <span class="chevron"></span>
+                </summary>
+                <div class="branch-body">
+                    <p class="note">What we already have, and what each piece is doing today.</p>
+                    <ul class="item-list">
+                        <li><b>Structure</b> HTML — the booking forms, calendar views, and admin pages</li>
+                        <li><b>Style</b> CSS — layout and the resort's visual identity</li>
+                        <li><b>Backend</b> PHP — reads/writes MySQL, handles form submissions, renders pages server-side
+                        </li>
+                        <li><b>Database</b> MySQL — stores rooms, cottages, packages, customers, and bookings</li>
+                        <li><b>Client-side</b> JavaScript — form checks, calendar interactivity, small UI behavior in
+                            the browser</li>
+                        <li><b>Sessions/Auth</b> PHP native sessions (<code>$_SESSION</code>) — logs in Admin, Staff,
+                            Customer</li>
+                    </ul>
+                    <p class="note">This covers the CRUD basics well. Where it needs help: nothing here currently stops
+                        two people from booking the same slot at the same second, and there's no live "someone else is
+                        looking at this room" feedback — that's what Branch 02 is for.</p>
+                </div>
+            </details>
+
+            <!-- ALTERNATIVES -->
+            <details class="branch">
+                <summary>
+                    <span class="branch-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M3 12a9 9 0 1 0 3-6.7" />
+                            <path d="M3 4v5h5" />
+                        </svg>
+                    </span>
+                    <span class="branch-head">
+                        <span class="branch-num">Branch 02</span>
+                        <span class="branch-title">Suggested upgrades</span>
+                    </span>
+                    <span class="chevron"></span>
+                </summary>
+                <div class="branch-body">
+                    <p class="note">You don't need to throw out PHP and MySQL — a rewrite is expensive and risky for
+                        little gain. The better move is to keep the language you know and add the pieces that are
+                        missing.</p>
+                    <ul class="item-list">
+                        <li><b>PHP → Laravel</b> same language, but you get routing, an ORM (Eloquent), migrations,
+                            validation, and auth scaffolding built in — far less custom code to maintain than raw PHP
+                        </li>
+                        <li><b>MySQL, kept</b> just add row-level locking (<code>SELECT … FOR UPDATE</code> inside a
+                            transaction) at checkout — this alone fixes double-booking</li>
+                        <li><b>Real-time availability</b> full WebSockets are overkill for PHP's request-per-page model
+                            — a hosted service like Pusher or Ably gives live calendar updates without you running your
+                            own socket server; a simple AJAX poll every few seconds is the zero-cost fallback</li>
+                        <li><b>Vanilla JS → Alpine.js</b> a small, script-tag-only library that adds interactivity
+                            (calendar toggles, live totals) without a React rewrite — fits naturally on top of
+                            PHP-rendered pages</li>
+                        <li><b>Payments</b> PayMongo or Xendit both have PHP SDKs — plugs straight into Laravel/PHP, no
+                            need to change backend language for this</li>
+                        <li><b>Secrets</b> stop hardcoding DB credentials/API keys in PHP files — use a
+                            <code>.env</code> file (e.g. via <code>vlucas/phpdotenv</code>) instead</li>
+                    </ul>
+                    <p class="note">If down the road you outgrow this: the "full modern rewrite" path looks like Next.js
+                        + PostgreSQL + Redis — but that's a later decision, not a now decision.</p>
+                </div>
+            </details>
+
+            <!-- DEPLOYMENT -->
+            <details class="branch">
+                <summary>
+                    <span class="branch-icon">
+                        <svg viewBox="0 0 24 24">
+                            <rect x="3" y="3" width="18" height="18" rx="2" />
+                            <path d="M3 9h18M9 21V9" />
+                        </svg>
+                    </span>
+                    <span class="branch-head">
+                        <span class="branch-num">Branch 03</span>
+                        <span class="branch-title">Deployment</span>
+                    </span>
+                    <span class="chevron"></span>
+                </summary>
+                <div class="branch-body">
+                    <p class="note">PHP + MySQL is one of the easiest stacks to host — most providers run it natively.
+                    </p>
+                    <ul class="item-list">
+                        <li><b>Hosting</b> a VPS (DigitalOcean, Linode) or PHP-friendly shared host — either runs
+                            Apache/Nginx + PHP-FPM + MySQL out of the box</li>
+                        <li><b>Deploys</b> Git-based deploys via a simple CI script, or GitHub Actions that rsyncs files
+                            to the server on push</li>
+                        <li><b>Environments</b> separate staging and production databases, secrets in a
+                            <code>.env</code> file — never committed to Git</li>
+                        <li><b>Domain &amp; SSL</b> custom domain with a free auto-renewing certificate (Let's Encrypt /
+                            Certbot) — required once real card data is involved</li>
+                        <li><b>Backups</b> scheduled <code>mysqldump</code> backups, stored off-server</li>
+                        <li><b>Monitoring</b> uptime pings + PHP error logging so failures are caught before guests
+                            notice</li>
+                    </ul>
+                </div>
+            </details>
+
+            <!-- SECURITY -->
+            <details class="branch">
+                <summary>
+                    <span class="branch-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M12 2 4 5v6c0 5 3.5 8.5 8 11 4.5-2.5 8-6 8-11V5l-8-3Z" />
+                        </svg>
+                    </span>
+                    <span class="branch-head">
+                        <span class="branch-num">Branch 04</span>
+                        <span class="branch-title">Security</span>
+                    </span>
+                    <span class="chevron"></span>
+                </summary>
+                <div class="branch-body">
+                    <p class="note">The rule of thumb: the server decides what's allowed, never the browser — and we
+                        never store a card number ourselves.</p>
+                    <ul class="item-list">
+                        <li><b>Passwords</b> <code>password_hash()</code> / <code>password_verify()</code> in PHP, never
+                            plain text</li>
+                        <li><b>SQL injection</b> PDO or mysqli with prepared statements everywhere — never concatenate
+                            user input into a query</li>
+                        <li><b>Sessions</b> <code>session_regenerate_id()</code> after login, cookies marked HttpOnly +
+                            Secure</li>
+                        <li><b>Role access</b> Admin / Staff / Customer permissions checked in PHP on every request, not
+                            just hidden in the UI</li>
+                        <li><b>Transport</b> HTTPS everywhere, HSTS enabled</li>
+                        <li><b>Payment data</b> handled entirely inside the payment gateway's hosted checkout — raw card
+                            numbers never touch our server (PCI-DSS offloaded)</li>
+                        <li><b>Input validation</b> sanitize and validate every form field server-side, not just with JS
+                            in the browser</li>
+                        <li><b>Rate limiting</b> login and booking endpoints throttled to stop brute-force attempts and
+                            spam bookings</li>
+                    </ul>
+                </div>
+            </details>
+
+            <!-- CONCURRENCY -->
+            <details class="branch">
+                <summary>
+                    <span class="branch-icon">
+                        <svg viewBox="0 0 24 24">
+                            <circle cx="8" cy="8" r="3" />
+                            <circle cx="16" cy="16" r="3" />
+                            <path d="M8 11v2a3 3 0 0 0 3 3h2M16 13v-2a3 3 0 0 0-3-3h-2" />
+                        </svg>
+                    </span>
+                    <span class="branch-head">
+                        <span class="branch-num">Branch 05</span>
+                        <span class="branch-title">Multiple users at once</span>
+                    </span>
+                    <span class="chevron"></span>
+                </summary>
+                <div class="branch-body">
+                    <p class="note">The real problem: two guests tap "book" on the same cottage, same date, at the same
+                        second. Only one may win — plain PHP + MySQL doesn't stop this by default.</p>
+                    <ul class="item-list">
+                        <li><b>Row locking</b> wrap the checkout in a MySQL transaction with
+                            <code>SELECT … FOR UPDATE</code>, so only one booking can commit per slot</li>
+                        <li><b>Unique constraint</b> a unique index on (room/cottage, date) as a hard backstop — the
+                            database itself rejects a duplicate</li>
+                        <li><b>Pending → confirmed</b> the UI shows "pending" the instant a guest taps book, then flips
+                            to confirmed only once PHP verifies the slot is still free</li>
+                        <li><b>Live updates</b> an AJAX poll of the availability endpoint every few seconds, or a hosted
+                            realtime service (Pusher/Ably) for instant calendar refresh</li>
+                        <li><b>Scaling out</b> PHP-FPM already handles many requests in parallel; more traffic just
+                            means more worker processes or another web server behind a load balancer</li>
+                        <li><b>Connection limits</b> keep MySQL's <code>max_connections</code> and PHP-FPM pool sized to
+                            expected traffic so spikes don't exhaust either</li>
+                    </ul>
+                </div>
+            </details>
+
+            <!-- FEATURES -->
+            <details class="branch">
+                <summary>
+                    <span class="branch-icon">
+                        <svg viewBox="0 0 24 24">
+                            <path d="M9 11l3 3L22 4" />
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                        </svg>
+                    </span>
+                    <span class="branch-head">
+                        <span class="branch-num">Branch 06</span>
+                        <span class="branch-title">Core features</span>
+                    </span>
+                    <span class="chevron"></span>
+                </summary>
+                <div class="branch-body">
+                    <p class="note">What the stack above is actually built to support.</p>
+                    <div class="feature-tags">
+                        <span>Online booking</span>
+                        <span>Real-time availability</span>
+                        <span>GCash / Maya / card / bank payment</span>
+                        <span>Reservation calendar</span>
+                        <span>Automated notifications</span>
+                        <span>Customer accounts</span>
+                        <span>Facility &amp; package management</span>
+                        <span>Status tracking</span>
+                        <span>Reports &amp; analytics</span>
+                        <span>Role-based access control</span>
+                    </div>
+                </div>
+            </details>
+
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-row">
+            <span>Web-based Private Resort Reservation &amp; Management System</span>
+            <span>Built with HTML &amp; CSS only — no JS required to browse this sheet</span>
+        </div>
+    </footer>
+
+</body>
+
+</html>
